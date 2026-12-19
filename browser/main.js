@@ -14,8 +14,24 @@ const stamps=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(1).p
 function toast(text){$('toast').hidden=false;$('toast').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2500)}
 function fail(e){window.appError=String(e?.stack||e);console.error(e);$('loading').hidden=false;$('loading').textContent='Flight player failed to start. '+(e?.message||e)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason));
+// iPhone Safari can hold back video data until playback starts. Muted inline playback needs no tap; when the system
+// refuses it anyway (Low Power Mode), the loading label asks for a tap and the first tap starts it.
+function videoLoaded(){
+  const broken=()=>new Error('The flight video could not be loaded. Reload the page to try again.');
+  if(video.readyState>=2)return Promise.resolve();
+  if(video.error)return Promise.reject(broken());
+  return new Promise((ok,bad)=>{
+    const taps=['pointerup','touchend','click'];
+    const nudge=()=>{if(!renderMode)video.play().catch(e=>{if(e.name==='NotAllowedError')$('loading').querySelector('strong').textContent='Tap to start the flight'})};
+    const settle=()=>{for(const t of taps)removeEventListener(t,nudge,true)};
+    video.addEventListener('loadeddata',()=>{settle();video.pause();ok()},{once:true});
+    video.addEventListener('error',()=>{settle();bad(broken())},{once:true});
+    for(const t of taps)addEventListener(t,nudge,true);
+    nudge();
+  });
+}
 async function boot(){
-  if(video.readyState<2)await new Promise((ok,bad)=>{video.addEventListener('loadeddata',ok,{once:true});video.addEventListener('error',()=>bad(video.error),{once:true})});
+  await videoLoaded();
   const app=createComposer(canvas,video);
   window.flightLab={...app,status:()=>({view:activeView,mode:flight?'free':'replay',time:shown?.t,position:shown&&[shown.x,shown.y,shown.z],paused,muted,speed,controls:[...keys],phase:shown?.phase,stats:app.world.renderer.info.render})};
   if(renderMode){$('loading').hidden=true;window.ready=true;return}
