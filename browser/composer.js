@@ -127,8 +127,8 @@ function stillTitle(c,title,w,h){
 }
 function displayFree(c,s,w,h,k,post){
   if(post){pilotGraphics(c,s,k);return}
-  else{
-    const px=Math.min(w*.036,Math.max(12,18*k)),inset=px*1.4;
+  const px=Math.min(w*.036,Math.max(12,18*k)),inset=px*1.4;
+  {
     const bearing=s.targetBearing||0;
     c.save();c.translate(w*.5,inset+px);
     c.fillStyle='#080c14a8';c.beginPath();c.roundRect(-px*5.7,-px,px*11.4,px*2,px*.5);c.fill();
@@ -140,9 +140,19 @@ function displayFree(c,s,w,h,k,post){
     c.restore();
   }
   if(s.view==='chase'&&w>460){
-    const a=(post?25:16)*k;
-    fade(c,0,h-a*5,w,a*5,0,.5);
-    caption(c,'SIM   '+Math.round(3.6*s.speed)+' km/h     '+s.altitude.toFixed(1)+' m',w*.5,h-a*2,a,'#f8faff',500,'center',mono,1*k);
+    if(w<h){
+      const a=Math.min(w*.031,Math.max(11,14*k)),ry=inset+px*2.95+a*.55;
+      const text=Math.round(3.6*s.speed)+' km/h  ·  '+s.altitude.toFixed(1)+' m';
+      c.save();c.font='500 '+a+'px '+mono;c.letterSpacing=.5*k+'px';
+      const rw=c.measureText(text).width+a*1.8;
+      c.fillStyle='#080c14a8';c.beginPath();c.roundRect(w*.5-rw/2,ry-a*.95,rw,a*1.9,a*.45);c.fill();
+      caption(c,text,w*.5,ry,a,'#f8faff',500,'center',mono,.5*k);
+      c.restore();
+    }else{
+      const a=(post?25:16)*k;
+      fade(c,0,h-a*5,w,a*5,0,.5);
+      caption(c,'SIM   '+Math.round(3.6*s.speed)+' km/h     '+s.altitude.toFixed(1)+' m',w*.5,h-a*2,a,'#f8faff',500,'center',mono,1*k);
+    }
   }
 }
 export function createComposer(canvas,video){

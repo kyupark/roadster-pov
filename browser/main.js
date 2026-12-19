@@ -11,7 +11,7 @@ let lastTime=0,toastTimer,openPlaying=false,shown;
 const keys=new Set(),look={yaw:0,pitch:0};
 const isTouch=matchMedia('(pointer: coarse)').matches;
 const stamps=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(1).padStart(4,'0');
-function toast(text){$('toast').hidden=false;$('toast').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2500)}
+function toast(text,ms=2500){$('toast').hidden=false;$('toast').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
 function fail(e){window.appError=String(e?.stack||e);console.error(e);$('loading').hidden=false;$('loading').textContent='Flight player failed to start. '+(e?.message||e)}
 window.addEventListener('unhandledrejection',e=>fail(e.reason));
 // iPhone Safari can hold back video data until playback starts. Muted inline playback needs no tap; when the system
@@ -21,13 +21,17 @@ function videoLoaded(){
   if(video.readyState>=2)return Promise.resolve();
   if(video.error)return Promise.reject(broken());
   return new Promise((ok,bad)=>{
-    const taps=['pointerup','touchend','click'];
-    const nudge=()=>{if(!renderMode)video.play().catch(e=>{if(e.name==='NotAllowedError')$('loading').querySelector('strong').textContent='Tap to start the flight'})};
-    const settle=()=>{for(const t of taps)removeEventListener(t,nudge,true)};
+    const taps=['pointerup','touchend','click'],label=$('loading').querySelector('strong');
+    let slow,attempt=0;
+    const arm=()=>{clearTimeout(slow);slow=setTimeout(()=>{if(label.textContent==='Preparing the flight')label.textContent='Still loading the flight video…'},10000)};
+    // Only the newest play() call may ask for a tap: one tap fires several of the events below.
+    const nudge=()=>{if(renderMode)return;const mine=++attempt;video.play().catch(e=>{if(e.name==='NotAllowedError'&&mine===attempt){clearTimeout(slow);label.textContent='Tap to start the flight'}})};
+    const tap=()=>{if(label.textContent==='Tap to start the flight'){label.textContent='Preparing the flight';arm()}nudge()};
+    const settle=()=>{clearTimeout(slow);for(const t of taps)removeEventListener(t,tap,true)};
     video.addEventListener('loadeddata',()=>{settle();video.pause();ok()},{once:true});
     video.addEventListener('error',()=>{settle();bad(broken())},{once:true});
-    for(const t of taps)addEventListener(t,nudge,true);
-    nudge();
+    for(const t of taps)addEventListener(t,tap,true);
+    arm();nudge();
   });
 }
 async function boot(){
@@ -67,7 +71,7 @@ async function boot(){
     $('seek').disabled=enter;
     if(enter){
       setView(activeView==='chase'?'chase':'cockpit');
-      toast(isTouch?'Lift off and land on the lighted pad':'Hold W to fly forward  ·  Space to climb');
+      toast(isTouch?'Auto-hovering · follow the arrow to the pad':'Hold W to fly forward  ·  Space to climb',isTouch?4200:2500);
     }else{setView('split');jump(0)}
     playback(false);
   }
@@ -86,7 +90,8 @@ async function boot(){
   $('play').onclick=()=>playback(!paused);$('sound').onclick=sound;$('restart').onclick=restart;
   $('rate').onclick=speedCycle;$('pilot').onclick=()=>freeMode(!flight);
   for(const b of $('views').children)b.onclick=()=>setView(b.dataset.view);
-  $('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('lab').requestFullscreen()}catch{toast('Use your browser’s full-screen command')}};
+  if(!($('lab').requestFullscreen&&document.fullscreenEnabled))$('expand').hidden=true;
+  $('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('lab').requestFullscreen()}catch{toast('Full screen isn’t available in this browser')}};
   $('help').onclick=()=>{openPlaying=!paused;playback(true);keys.clear();$('info').showModal()};
   $('dismiss').onclick=()=>$('info').close();$('info').onclose=()=>{if(openPlaying)playback(false)};
   $('seek').max=length;
@@ -144,7 +149,10 @@ async function boot(){
     }
     requestAnimationFrame(animate);
   }
-  await app.seek(.74);setView('split');playback(false);$('loading').hidden=true;
+  await app.seek(.74);
+  $('lab').classList.remove('loading');
+  for(const el of $('lab').querySelectorAll('header button, footer button, #seek'))el.disabled=false;
+  setView('split');playback(false);$('loading').hidden=true;
   window.ready=true;animate(performance.now());
 }
 boot().catch(fail);
