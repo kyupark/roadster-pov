@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0e">
+<title>ROADSTER • Flight study</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff5a42' d='M7 33V22A15 15 0 0 1 22 7H36L21 17V13A10 10 0 0 0 12 23V33Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./browser/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
+</head>
+<body>
+<main id="lab">
+ <header>
+  <div class="brand"><svg viewBox="0 0 68 46" fill="none" aria-hidden="true"><path d="M3 36h31a13 13 0 1 0 0-26H16" stroke="currentColor" stroke-width="4.6"/><path d="M18 18h15a5 5 0 0 1 0 10H7" stroke="currentColor" stroke-width="3.6"/><path fill="currentColor" d="M1 10 17 4v12zm53 22h10v4H50z"/></svg><h1>ROADSTER</h1><span>FLIGHT STUDY</span></div>
+  <nav id="views" aria-label="Camera">
+   <button data-view="split" aria-pressed="true" title="Side by side (1)">Compare</button>
+   <button data-view="cockpit" title="Driver’s seat (2)">Cockpit</button>
+   <button data-view="chase" title="External camera (3)">Chase</button>
+  </nav>
+  <button id="pilot" class="primary" title="Enter or leave free flight (P)">Take control <span>↗</span></button>
+ </header>
+ <section id="stage" aria-label="Flight player">
+  <canvas id="output" aria-label="Tesla ramp flight and a synchronized cockpit reconstruction"></canvas>
+  <div id="loading"><span></span><strong>Preparing the flight</strong></div>
+  <div id="toast" role="status" hidden></div>
+  <div id="touch" hidden>
+    <div><button data-key="KeyA">◀</button><button data-key="KeyW">▲</button><button data-key="KeyD">▶</button><button data-key="KeyS">▼</button></div>
+    <div><button data-key="KeyF">Roll</button><button data-key="Space">Lift</button><button data-key="ShiftLeft">Down</button></div>
+  </div>
+ </section>
+ <footer>
+  <div class="scrub" id="timeline">
+   <div class="track"><div id="progress"></div><div id="markers"></div></div>
+   <input type="range" min="0" max="1000" value="0" id="seek" step="any" aria-label="Replay position">
+  </div>
+  <div id="instructions" hidden><span><kbd>W</kbd><kbd>S</kbd> Throttle</span><span><kbd>A</kbd><kbd>D</kbd> Turn</span><span><kbd>Q</kbd><kbd>E</kbd> Slide</span><span><kbd>Space</kbd> Lift</span><span><kbd>Shift</kbd> Descend</span><span><kbd>F</kbd> Roll</span></div>
+  <div class="controls">
+   <button class="icon" aria-label="Pause" id="play" title="Play or pause (K)"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+   <button class="icon" aria-label="Restart" id="restart" title="Restart (R)"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="m3 5 0 6h6M3.5 11a8.5 8.5 0 1 1 2 7"/></svg></button>
+   <span id="clock"></span>
+   <button id="rate" title="Change playback speed">1×</button>
+   <div id="state"><i></i><b id="phase">READY</b><span id="readouts"></span></div>
+   <button class="icon" id="sound" aria-label="Enable audio" title="Toggle sound (M)"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2Z"/><path id="speaker" fill="none" stroke="currentColor" stroke-width="2" d="m16 9 6 6m0-6-6 6"/></svg></button>
+   <button class="icon" aria-label="Toggle full screen" id="expand" title="Full screen"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 10V4h6m6 0h6v6m0 4v6h-6m-6 0H3v-6"/></svg></button>
+   <button id="help" aria-label="About this reconstruction" title="Info and controls">i</button>
+  </div>
+ </footer>
+</main>
+<dialog id="info">
+ <button id="dismiss" aria-label="Close">×</button>
+ <div class="kicker">ROADSTER &nbsp; / &nbsp; FLIGHT STUDY</div>
+ <h2>One take. Two views.</h2>
+ <p>Follow Tesla’s uninterrupted ramp shot, switch into the cabin, or take the controls. Drag to look around. Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to change camera.</p>
+ <p><b>Free flight</b> starts over the runway. Land on the illuminated target. Use <kbd>W S</kbd> to accelerate or brake, <kbd>A D</kbd> to turn, <kbd>Q E</kbd> to slide, <kbd>Space</kbd> for lift and <kbd>Shift</kbd> to descend. Press <kbd>F</kbd> to roll at altitude and <kbd>R</kbd> to reset.</p>
+ <p>The left view is cropped from Tesla’s <i>The Ramp</i>. The cockpit, chase camera and sound are built in code. Motion and dashboard readings are estimates from edited video. Free flight is fictional.</p>
+ <p class="quiet">An independent study. No Tesla affiliation.</p>
+</dialog>
+<video id="source" muted playsinline preload="auto" src="./static/flight.mp4" hidden></video>
+<script type="module" src="./browser/main.js"></script>
+</body></html>
